@@ -1,0 +1,49 @@
+
+name: OIDC Token POC
+
+on:
+  gollum:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  oidc-test:
+    runs-on: ubuntu-latest
+    environment: azure
+
+    steps:
+      - name: Request GitHub OIDC token
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          OIDC=$(curl --fail --silent --show-error \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=api://AzureADTokenExchange" \
+            | jq -r '.value')
+
+          export OIDC
+
+          python3 - <<'PY'
+          import os, json, base64
+
+          token = os.environ["OIDC"]
+          payload = token.split(".")[1]
+          payload += "=" * (-len(payload) % 4)
+
+          claims = json.loads(
+              base64.urlsafe_b64decode(payload)
+          )
+
+          print(json.dumps({
+              "repository": claims.get("repository"),
+              "ref": claims.get("ref"),
+              "sub": claims.get("sub"),
+              "environment": claims.get("environment"),
+              "aud": claims.get("aud")
+          }, indent=2))
+          PY
+
+          echo "OIDC token successfully minted."
