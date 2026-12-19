@@ -1,0 +1,35 @@
+name: Sync Two Wiki Repos
+
+on:
+  gollum:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    environment: azure
+
+    steps:
+      - name: Get repo name
+        run: |
+          R="${GITHUB_REPOSITORY}"
+          echo "BASENAME=${R##*/}" >> "$GITHUB_ENV"
+
+      - name: Checkout wiki
+        uses: actions/checkout@v4
+        with:
+          repository: '${{ github.repository_owner }}/${{ env.BASENAME }}.wiki'
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Inspect wiki checkout
+        run: |
+          echo "Wiki checkout successful"
+          pwd
+          ls -la
