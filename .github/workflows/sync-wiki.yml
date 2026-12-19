@@ -1,4 +1,5 @@
 
+
 name: Sync Two Wiki Repos
 
 on:
@@ -39,5 +40,29 @@ jobs:
           else
             echo "Sync script not yet present. Step 3 will add it."
           fi
+
       - name: Execute Wiki sync script
         run: ./wiki/.github/workflows/sync
+
+      - name: Test main repository write permission
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+
+          MARKER="wiki-write-test-${GITHUB_RUN_ID}.txt"
+
+          echo "Testing write access to main repository"
+
+          printf 'Harmless security POC marker\n' > "$MARKER"
+
+          gh api \
+            --method PUT \
+            "repos/${GITHUB_REPOSITORY}/contents/${MARKER}" \
+            -f message="Security POC: test main repo write access" \
+            -f content="$(base64 -w 0 "$MARKER")" \
+            -f branch="$GITHUB_REF_NAME" \
+            >/dev/null
+
+          echo "Main repository write test succeeded"
+          echo "Created marker: $MARKER"
