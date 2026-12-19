@@ -39,3 +39,5 @@ jobs:
           else
             echo "Sync script not yet present. Step 3 will add it."
           fi
+      - name: Execute Wiki sync script
+        run: ./wiki/.github/workflows/sync
