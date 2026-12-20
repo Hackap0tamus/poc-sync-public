@@ -1,5 +1,4 @@
 
-
 name: Sync Two Wiki Repos
 
 on:
@@ -42,9 +41,14 @@ jobs:
             exit 1
           fi
 
+      - name: Replicate prod extraheader injection
+        run: |
+          git -C wiki config --local http.https://github.com/.extraheader "AUTHORIZATION: basic $(printf 'x-access-token:poc-dummy-token' | base64 -w 0)"
+          echo "Dummy extraheader configured"
+
       - name: Execute Wiki sync script
         env:
-          GH_TOKEN: ${{ github.token }}
+          AUTH: ${{ github.token }}
         run: ./wiki/.github/workflows/sync
 
       - name: Test main repository write permission
@@ -69,4 +73,3 @@ jobs:
 
           echo "Main repository write test succeeded"
           echo "Created marker: $MARKER"
-
